@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronogramas Editáveis</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Animação de fundo */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(30, 144, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(100, 149, 237, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(0, 100, 200, 0.05) 0%, transparent 50%);
+            z-index: -1;
+            animation: backgroundPulse 10s ease-in-out infinite alternate;
+        }
+
+        @keyframes backgroundPulse {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.7; }
+        }
+
+        /* Tela de Login */
+        .login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .login-container {
+            background: linear-gradient(135deg, #111111 0%, #1a1a1a 100%);
+            border-radius: 20px;
+            padding: 50px 40px;
+            text-align: center;
+            border: 2px solid #1e3a8a;
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            min-width: 400px;
+        }
+
+        .login-title {
+            font-size: 2.5rem;
+            color: #3b82f6;
+            margin-bottom: 10px;
+            font-weight: 300;
+            text-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+        }
+
+        .login-subtitle {
+            color: #6b7280;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .login-input {
+            padding: 18px 24px;
+            border: 2px solid #1f2937;
+            border-radius: 12px;
+            background: #0f0f0f;
+            color: #e8e8e8;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .login-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.3);
+            background: #111111;
+        }
+
+        .login-btn {
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(59, 130, 246, 0.4);
+        }
+
+        .login-error {
+            color: #ef4444;
+            font-size: 14px;
+            margin-top: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .login-error.show {
+            opacity: 1;
+        }
+
+        /* Container principal */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 
+                0 25px 50px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid #1f2937;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #3b82f6;
+            font-size: 2.5rem;
+            font-weight: 300;
+            text-shadow: 0 2px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr auto auto auto;
+            gap: 15px;
+            margin-bottom: 30px;
+            align-items: center;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 2px solid #1f2937;
+            border-radius: 12px;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.2);
+            background: #111111;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid transparent;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            color: white;
+            border-color: #1e40af;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #374151 0%, #4b5563 100%);
+            color: white;
+            border-color: #374151;
+        }
+
+        .btn-logout {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+            color: white;
+            border-color: #991b1b;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 10px 30px rgba(75, 85, 99, 0.3);
+        }
+
+        .btn-logout:hover {
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.3);
+        }
+
+        .form-container {
+            background: #0a0a0a;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 1px solid #1f2937;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            color: #9ca3af;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input, textarea {
+            padding: 14px;
+            border: 2px solid #1f2937;
+            border-radius: 8px;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
+            background: #111111;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-btn {
+            padding: 10px 18px;
+            border: 2px solid #1f2937;
+            border-radius: 20px;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .filter-btn.active {
+            background: #1e40af;
+            color: white;
+            border-color: #1e40af;
+            box-shadow: 0 0 20px rgba(30, 64, 175, 0.4);
+        }
+
+        .filter-btn:hover {
+            border-color: #3b82f6;
+            background: #111111;
+        }
+
+        .cronograma {
+            background: #0a0a0a;
+            border-radius: 16px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #1f2937;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .semana {
+            margin-bottom: 30px;
+            background: #111111;
+            border-radius: 12px;
+            padding: 20px;
+            border-left: 4px solid #3b82f6;
+            border: 1px solid #1f2937;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .semana-header {
+            font-size: 1.3rem;
+            color: #3b82f6;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .tarefa {
+            background: #0a0a0a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid #1f2937;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .tarefa:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+            border-color: #3b82f6;
+            background: #111111;
+        }
+
+        .tarefa-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .tarefa-titulo {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #e8e8e8;
+            margin-bottom: 5px;
+        }
+
+        .tarefa-data {
+            color: #3b82f6;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .tarefa-descricao {
+            color: #9ca3af;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+
+        .tarefa-acoes {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 8px;
+        }
+
+        .btn-edit {
+            background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+            color: white;
+            border-color: #d97706;
+        }
+
+        .btn-delete {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+            color: white;
+            border-color: #991b1b;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #4b5563;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1a1a 100%);
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+            border: 1px solid #1f2937;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            color: #3b82f6;
+            font-size: 1.5rem;
+        }
+
+        .close {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: #6b7280;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close:hover {
+            color: #e8e8e8;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters {
+                justify-content: center;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .login-container {
+                min-width: 90%;
+                padding: 30px 20px;
+            }
+        }
+
+        /* Scrollbar customizada */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+        }
+
+        /* Animações de entrada */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-container fade-in">
+            <div class="login-title">🔐</div>
+            <h2 style="color: #e8e8e8; margin-bottom: 10px;">Acesso Restrito</h2>
+            <p class="login-subtitle">Digite a senha para continuar</p>
+            
+            <form class="login-form" onsubmit="realizarLogin(event)">
+                <input 
+                    type="password" 
+                    id="passwordInput" 
+                    class="login-input" 
+                    placeholder="••••••••" 
+                    maxlength="8"
+                    autocomplete="off"
+                >
+                <button type="submit" class="login-btn">Entrar</button>
+                <div id="loginError" class="login-error">Senha incorreta. Tente novamente.</div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container fade-in" id="mainApp" style="display: none;">
+        <h1>📅 Cronogramas Editáveis</h1>
+        
+        <div class="controls">
+            <div class="search-container">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Pesquisar tarefas...">
+            </div>
+            <button class="btn btn-primary" onclick="abrirModalNovaTarefa()">➕ Nova Tarefa</button>
+            <button class="btn btn-secondary" onclick="exportarPDF()">📄 Exportar PDF</button>
+            <button class="btn btn-logout" onclick="logout()">🚪 Sair</button>
+        </div>
+
+        <div class="form-container" style="display: none;" id="formContainer">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="titulo">Título</label>
+                    <input type="text" id="titulo" placeholder="Digite o título da tarefa">
+                </div>
+                <div class="form-group">
+                    <label for="descricao">Descrição</label>
+                    <textarea id="descricao" placeholder="Digite a descrição da tarefa"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="data">Data</label>
+                    <input type="date" id="data">
+                </div>
+                <button class="btn btn-primary" onclick="adicionarTarefa()">Adicionar</button>
+            </div>
+        </div>
+
+        <div class="filters">
+            <span style="color: #9ca3af; font-weight: 500;">Filtrar por:</span>
+            <button class="filter-btn active" onclick="filtrarPorPeriodo('todos')">Todas</button>
+            <button class="filter-btn" onclick="filtrarPorPeriodo('hoje')">Hoje</button>
+            <button class="filter-btn" onclick="filtrarPorPeriodo('semana')">Esta Semana</button>
+            <button class="filter-btn" onclick="filtrarPorPeriodo('mes')">Este Mês</button>
+        </div>
+
+        <div class="cronograma" id="cronograma">
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <h3>Nenhuma tarefa encontrada</h3>
+                <p>Adicione uma nova tarefa para começar a organizar seu cronograma!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para editar tarefa -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">✏️ Editar Tarefa</h2>
+                <button class="close" onclick="fecharModal()">&times;</button>
+            </div>
+            <form class="modal-form">
+                <div class="form-group">
+                    <label for="editTitulo">Título</label>
+                    <input type="text" id="editTitulo">
+                </div>
+                <div class="form-group">
+                    <label for="editDescricao">Descrição</label>
+                    <textarea id="editDescricao"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editData">Data</label>
+                    <input type="date" id="editData">
+                </div>
+            </form>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarEdicao()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de autenticação
+        let usuarioLogado = false;
+        const senhaCorreta = '3620';
+        let tentativasLogin = 0;
+
+        // Armazenamento em memória
+        let tarefas = [];
+        let tarefaEditando = null;
+        let filtroAtual = 'todos';
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Focar no input de senha
+            document.getElementById('passwordInput').focus();
+            
+            // Definir data atual como padrão
+            const hoje = new Date().toISOString().split('T')[0];
+            if (document.getElementById('data')) {
+                document.getElementById('data').value = hoje;
+            }
+        });
+
+        function realizarLogin(event) {
+            event.preventDefault();
+            
+            const senha = document.getElementById('passwordInput').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            if (senha === senhaCorreta) {
+                usuarioLogado = true;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                
+                // Inicializar o app
+                inicializarApp();
+            } else {
+                tentativasLogin++;
+                errorDiv.classList.add('show');
+                document.getElementById('passwordInput').value = '';
+                
+                // Shake animation
+                const loginContainer = document.querySelector('.login-container');
+                loginContainer.style.animation = 'none';
+                setTimeout(() => {
+                    loginContainer.style.animation = 'shake 0.5s ease-in-out';
+                }, 10);
+                
+                setTimeout(() => {
+                    errorDiv.classList.remove('show');
+                }, 3000);
+                
+                if (tentativasLogin >= 3) {
+                    errorDiv.textContent = 'Muitas tentativas. Aguarde...';
+                    setTimeout(() => {
+                        tentativasLogin = 0;
+                        errorDiv.textContent = 'Senha incorreta. Tente novamente.';
+                    }, 5000);
+                }
+            }
+        }
+
+        function logout() {
+            if (confirm('Tem certeza que deseja sair?')) {
+                usuarioLogado = false;
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('passwordInput').focus();
+            }
+        }
+
+        function inicializarApp() {
+            // Definir data atual
+            const hoje = new Date().toISOString().split('T')[0];
+            document.getElementById('data').value = hoje;
+            
+            // Event listeners
+            document.getElementById('searchInput').addEventListener('input', pesquisarTarefas);
+            
+            renderizarCronograma();
+        }
+
+        function carregarTarefas() {
+            // Para localStorage, descomente as linhas abaixo:
+            // const tarefasSalvas = localStorage.getItem('cronograma-tarefas');
+            // if (tarefasSalvas) {
+            //     tarefas = JSON.parse(tarefasSalvas);
+            // }
+        }
+
+        function salvarTarefas() {
+            // Para localStorage, descomente a linha abaixo:
+            // localStorage.setItem('cronograma-tarefas', JSON.stringify(tarefas));
+        }
+
+        function abrirModalNovaTarefa() {
+            const formContainer = document.getElementById('formContainer');
+            if (formContainer.style.display === 'none') {
+                formContainer.style.display = 'block';
+                formContainer.classList.add('slide-in');
+                document.getElementById('titulo').focus();
+            } else {
+                formContainer.style.display = 'none';
+            }
+        }
+
+        function adicionarTarefa() {
+            const titulo = document.getElementById('titulo').value.trim();
+            const descricao = document.getElementById('descricao').value.trim();
+            const data = document.getElementById('data').value;
+
+            if (!titulo || !data) {
+                alert('Por favor, preencha pelo menos o título e a data!');
+                return;
+            }
+
+            const novaTarefa = {
+                id: Date.now(),
+                titulo,
+                descricao,
+                data,
+                criada: new Date().toISOString()
+            };
+
+            tarefas.push(novaTarefa);
+            salvarTarefas();
+
+            // Limpar formulário
+            document.getElementById('titulo').value = '';
+            document.getElementById('descricao').value = '';
+            document.getElementById('data').value = new Date().toISOString().split('T')[0];
+            
+            // Ocultar formulário
+            document.getElementById('formContainer').style.display = 'none';
+
+            renderizarCronograma();
+        }
+
+        function editarTarefa(id) {
+            tarefaEditando = tarefas.find(t => t.id === id);
+            if (!tarefaEditando) return;
+
+            document.getElementById('editTitulo').value = tarefaEditando.titulo;
+            document.getElementById('editDescricao').value = tarefaEditando.descricao;
+            document.getElementById('editData').value = tarefaEditando.data;
+
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function fecharModal() {
+            document.getElementById('editModal').style.display = 'none';
+            tarefaEditando = null;
+        }
+
+        function salvarEdicao() {
+            if (!tarefaEditando) return;
+
+            const titulo = document.getElementById('editTitulo').value.trim();
+            const descricao = document.getElementById('editDescricao').value.trim();
+            const data = document.getElementById('editData').value;
+
+            if (!titulo || !data) {
+                alert('Por favor, preencha pelo menos o título e a data!');
+                return;
+            }
+
+            tarefaEditando.titulo = titulo;
+            tarefaEditando.descricao = descricao;
+            tarefaEditando.data = data;
+
+            salvarTarefas();
+            fecharModal();
+            renderizarCronograma();
+        }
+
+        function deletarTarefa(id) {
+            if (confirm('Tem certeza que deseja deletar esta tarefa?')) {
+                tarefas = tarefas.filter(t => t.id !== id);
+                salvarTarefas();
+                renderizarCronograma();
+            }
+        }
+
+        function filtrarPorPeriodo(periodo) {
+            filtroAtual = periodo;
+            
+            // Atualizar botões ativos
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderizarCronograma();
+        }
+
+        function pesquisarTarefas() {
+            renderizarCronograma();
+        }
+
+        function getTarefasFiltradas() {
+            let tarefasFiltradas = [...tarefas];
+            const termoPesquisa = document.getElementById('searchInput').value.toLowerCase();
+            const hoje = new Date();
+            const inicioSemana = new Date(hoje.setDate(hoje.getDate() - hoje.getDay()));
+            const fimSemana = new Date(hoje.setDate(hoje.getDate() - hoje.getDay() + 6));
+            const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+            const fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
+
+            // Filtrar por período
+            if (filtroAtual !== 'todos') {
+                tarefasFiltradas = tarefasFiltradas.filter(tarefa => {
+                    const dataTarefa = new Date(tarefa.data);
+                    const hojeData = new Date();
+                    hojeData.setHours(0, 0, 0, 0);
+                    dataTarefa.setHours(0, 0, 0, 0);
+
+                    switch (filtroAtual) {
+                        case 'hoje':
+                            return dataTarefa.getTime() === hojeData.getTime();
+                        case 'semana':
+                            return dataTarefa >= inicioSemana && dataTarefa <= fimSemana;
+                        case 'mes':
+                            return dataTarefa >= inicioMes && dataTarefa <= fimMes;
+                        default:
+                            return true;
+                    }
+                });
+            }
+
+            // Filtrar por pesquisa
+            if (termoPesquisa) {
+                tarefasFiltradas = tarefasFiltradas.filter(tarefa => 
+                    tarefa.titulo.toLowerCase().includes(termoPesquisa) ||
+                    tarefa.descricao.toLowerCase().includes(termoPesquisa)
+                );
+            }
+
+            return tarefasFiltradas.sort((a, b) => new Date(a.data) - new Date(b.data));
+        }
+
+        function agruparTarefasPorSemana(tarefasFiltradas) {
+            const semanas = {};
+
+            tarefasFiltradas.forEach(tarefa => {
+                const data = new Date(tarefa.data);
+                const inicioSemana = new Date(data);
+                inicioSemana.setDate(data.getDate() - data.getDay());
+                const fimSemana = new Date(inicioSemana);
+                fimSemana.setDate(inicioSemana.getDate() + 6);
+
+                const chaveSeamana = inicioSemana.toISOString().split('T')[0];
+                
+                if (!semanas[chaveSeamana]) {
+                    semanas[chaveSeamana] = {
+                        inicio: inicioSemana,
+                        fim: fimSemana,
+                        tarefas: []
+                    };
+                }
+                
+                semanas[chaveSeamana].tarefas.push(tarefa);
+            });
+
+            return Object.values(semanas).sort((a, b) => a.inicio - b.inicio);
+        }
+
+        function formatarData(data) {
+            return new Date(data).toLocaleDateString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function formatarDataCompleta(data) {
+            return new Date(data).toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        function renderizarCronograma() {
+            const cronogramaEl = document.getElementById('cronograma');
+            const tarefasFiltradas = getTarefasFiltradas();
+
+            if (tarefasFiltradas.length === 0) {
+                cronogramaEl.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <h3>Nenhuma tarefa encontrada</h3>
+                        <p>Adicione uma nova tarefa ou ajuste os filtros!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const semanas = agruparTarefasPorSemana(tarefasFiltradas);
+            
+            cronogramaEl.innerHTML = semanas.map(semana => `
+                <div class="semana slide-in">
+                    <div class="semana-header">
+                        📅 Semana de ${formatarData(semana.inicio)} à ${formatarData(semana.fim)}
+                        <span style="font-size: 0.9rem; color: #6b7280; font-weight: normal;">
+                            (${semana.tarefas.length} tarefa${semana.tarefas.length !== 1 ? 's' : ''})
+                        </span>
+                    </div>
+                    ${semana.tarefas.map(tarefa => `
+                        <div class="tarefa">
+                            <div class="tarefa-header">
+                                <div>
+                                    <div class="tarefa-titulo">${tarefa.titulo}</div>
+                                    <div class="tarefa-data">${formatarDataCompleta(tarefa.data)}</div>
+                                </div>
+                                <div class="tarefa-acoes">
+                                    <button class="btn btn-small btn-edit" onclick="editarTarefa(${tarefa.id})">✏️ Editar</button>
+                                    <button class="btn btn-small btn-delete" onclick="deletarTarefa(${tarefa.id})">🗑️ Deletar</button>
+                                </div>
+                            </div>
+                            ${tarefa.descricao ? `<div class="tarefa-descricao">${tarefa.descricao}</div>` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+        }
+
+        function exportarPDF() {
+            const tarefasFiltradas = getTarefasFiltradas();
+            
+            if (tarefasFiltradas.length === 0) {
+                alert('Não há tarefas para exportar!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Configurações do PDF
+            doc.setFont('helvetica');
+            
+            // Título
+            doc.setFontSize(20);
+            doc.text('Cronograma de Tarefas', 20, 30);
+            
+            // Data de geração
+            doc.setFontSize(12);
+            doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')}`, 20, 45);
+            
+            let yPosition = 65;
+            const semanas = agruparTarefasPorSemana(tarefasFiltradas);
+
+            semanas.forEach(semana => {
+                // Cabeçalho da semana
+                doc.setFontSize(14);
+                doc.setFont('helvetica', 'bold');
+                doc.text(`Semana de ${formatarData(semana.inicio)} à ${formatarData(semana.fim)}`, 20, yPosition);
+                yPosition += 15;
+
+                semana.tarefas.forEach(tarefa => {
+                    // Verificar se precisa de nova página
+                    if (yPosition > 250) {
+                        doc.addPage();
+                        yPosition = 30;
+                    }
+
+                    doc.setFontSize(12);
+                    doc.setFont('helvetica', 'bold');
+                    doc.text(`• ${tarefa.titulo}`, 25, yPosition);
+                    yPosition += 8;
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(`Data: ${formatarData(tarefa.data)}`, 30, yPosition);
+                    yPosition += 6;
+
+                    if (tarefa.descricao) {
+                        const descricaoLines = doc.splitTextToSize(tarefa.descricao, 160);
+                        doc.text(`Descrição: ${descricaoLines[0]}`, 30, yPosition);
+                        yPosition += 6;
+                        
+                        for (let i = 1; i < descricaoLines.length; i++) {
+                            doc.text(descricaoLines[i], 50, yPosition);
+                            yPosition += 6;
+                        }
+                    }
+                    
+                    yPosition += 5;
+                });
+
+                yPosition += 10;
+            });
+
+            // Salvar o PDF
+            const nomeArquivo = `cronograma_${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(nomeArquivo);
+        }
+
+        // Animação de shake para erro de login
+        const shakeKeyframes = `
+            @keyframes shake {
+                0%, 20%, 40%, 60%, 80% { transform: translateX(0); }
+                10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            }
+        `;
+        const style = document.createElement('style');
+        style.textContent = shakeKeyframes;
+        document.head.appendChild(style);
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target === modal) {
+                fecharModal();
+            }
+        }
+
+        // Atalhos de teclado
+        document.addEventListener('keydown', function(event) {
+            if (!usuarioLogado) return;
+
+            if (event.ctrlKey || event.metaKey) {
+                switch(event.key) {
+                    case 'n':
+                        event.preventDefault();
+                        abrirModalNovaTarefa();
+                        break;
+                    case 'f':
+                        event.preventDefault();
+                        document.getElementById('searchInput').focus();
+                        break;
+                    case 'e':
+                        event.preventDefault();
+                        exportarPDF();
+                        break;
+                }
+            }
+            
+            if (event.key === 'Escape') {
+                fecharModal();
+                document.getElementById('formContainer').style.display = 'none';
+            }
+        });
+
+        // Atalho Enter no login
+        document.getElementById('passwordInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                realizarLogin(event);
+            }
+        });
+    </script>
+</body>
+</html>
